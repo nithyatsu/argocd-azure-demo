@@ -21,6 +21,8 @@ resource azureRecipePack 'Radius.Core/recipePacks@2025-08-01-preview' = {
         source: 'mcr.microsoft.com/bicep/avm/res/db-for-postgre-sql/flexible-server:0.15.2'
         parameters: {
           name: 'pgsql-{{context.azure.resourceNameHash}}'
+          // northcentralus has no Burstable capacity for this subscription.
+          location: 'centralus'
           administratorLogin: '{{context.resource.properties.username}}'
           administratorLoginPassword: '{{context.resource.properties.password}}'
           authConfig: {
