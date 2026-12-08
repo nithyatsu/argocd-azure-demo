@@ -17,8 +17,8 @@ resource votingApp 'Radius.Core/applications@2025-08-01-preview' = {
   }
 }
 
-resource postgresDb 'Radius.Data/postgreSqlDatabases@2025-08-01-preview' = {
-  name: 'db'
+resource postgresDb1 'Radius.Data/postgreSqlDatabases@2025-08-01-preview' = {
+  name: 'db1'
   properties: {
     environment: environment
     application: votingApp.id
@@ -86,13 +86,13 @@ resource voteContainer 'Radius.Compute/containers@2025-08-01-preview' = {
             value: '6379'
           }
           POSTGRES_HOST: {
-            value: postgresDb.properties.host
+            value: postgresDb1.properties.host
           }
           POSTGRES_PORT: {
             value: '5432'
           }
           POSTGRES_USER: {
-            value: postgresDb.properties.username
+            value: postgresDb1.properties.username
           }
           POSTGRES_PASSWORD: {
             valueFrom: {
@@ -103,7 +103,7 @@ resource voteContainer 'Radius.Compute/containers@2025-08-01-preview' = {
             }
           }
           POSTGRES_DB: {
-            value: postgresDb.properties.database
+            value: postgresDb1.properties.database
           }
           POSTGRES_SSLMODE: {
             value: 'Require'
@@ -114,7 +114,7 @@ resource voteContainer 'Radius.Compute/containers@2025-08-01-preview' = {
     connections: {
       postgresdb: {
         disableDefaultEnvVars: true
-        source: postgresDb.id
+        source: postgresDb1.id
       }
     }
     codeReference: 'https://github.com/nithyatsu/example-voting-app/blob/047c81d1f93c53cad6074db9ad525bf37a541178/vote/app.py#L26'
@@ -139,13 +139,13 @@ resource resultContainer 'Radius.Compute/containers@2025-08-01-preview' = {
             value: '80'
           }
           POSTGRES_HOST: {
-            value: postgresDb.properties.host
+            value: postgresDb1.properties.host
           }
           POSTGRES_PORT: {
             value: '5432'
           }
           POSTGRES_USER: {
-            value: postgresDb.properties.username
+            value: postgresDb1.properties.username
           }
           POSTGRES_PASSWORD: {
             valueFrom: {
@@ -156,7 +156,7 @@ resource resultContainer 'Radius.Compute/containers@2025-08-01-preview' = {
             }
           }
           POSTGRES_DB: {
-            value: postgresDb.properties.database
+            value: postgresDb1.properties.database
           }
           POSTGRES_SSLMODE: {
             value: 'require'
@@ -167,7 +167,7 @@ resource resultContainer 'Radius.Compute/containers@2025-08-01-preview' = {
     connections: {
       postgresdb: {
         disableDefaultEnvVars: true
-        source: postgresDb.id
+        source: postgresDb1.id
       }
     }
     codeReference: 'https://github.com/nithyatsu/example-voting-app/blob/047c81d1f93c53cad6074db9ad525bf37a541178/result/server.js#L89'
