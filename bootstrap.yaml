@@ -1,0 +1,113 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: voting-azure
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: radius-deployer
+  namespace: voting-azure
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: voting-deployment-inputs-reader
+  namespace: voting-azure
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["voting-deployment-inputs"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: voting-deployment-inputs-reader
+  namespace: voting-azure
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: voting-deployment-inputs-reader
+subjects:
+  - kind: ServiceAccount
+    name: radius-deployer
+    namespace: voting-azure
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: radius-deployer-impersonation
+  namespace: voting-azure
+rules:
+  - apiGroups: [""]
+    resources: ["serviceaccounts"]
+    resourceNames: ["radius-deployer"]
+    verbs: ["get", "impersonate"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: radius-deployer-impersonation
+  namespace: voting-azure
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: radius-deployer-impersonation
+subjects:
+  - kind: ServiceAccount
+    name: controller
+    namespace: radius-system
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: voting-azure
+  namespace: argocd
+spec:
+  generators:
+    - list:
+        elements:
+          - component: environment
+            path: env
+          - component: application
+            path: app
+  strategy:
+    type: RollingSync
+    rollingSync:
+      steps:
+        - matchExpressions:
+            - key: demo-stage
+              operator: In
+              values: [environment]
+          maxUpdate: 1
+        - matchExpressions:
+            - key: demo-stage
+              operator: In
+              values: [application]
+          maxUpdate: 1
+  syncPolicy:
+    preserveResourcesOnDeletion: true
+  template:
+    metadata:
+      name: 'voting-azure-{{component}}'
+      labels:
+        demo-stage: '{{component}}'
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/nithyatsu/argocd-azure-demo
+        targetRevision: main
+        path: '{{path}}'
+        plugin:
+          name: radius-bicep
+          parameters:
+            - name: resourceGroup
+              string: voting-azure
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: voting-azure
+      syncPolicy:
+        syncOptions:
+          - CreateNamespace=true
