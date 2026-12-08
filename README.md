@@ -8,8 +8,6 @@ There is no application source or image-build pipeline in this repository.
 - `app/app.bicep`: voting application, Redis sidecar, and Azure PostgreSQL database.
 - `app/app.bicepparam`: immutable published image references and a password reference.
 - `bicepconfig.json`: shared Radius Bicep extension configuration.
-- `bootstrap.yaml`: namespace-scoped Secret-reference RBAC and an Argo CD
-  ApplicationSet that syncs the environment before the application.
 
 The vote frontend, worker, and Redis share one pod, as in the original demo.
 The results frontend runs separately. Votes are persisted in Azure Database for
@@ -17,8 +15,8 @@ PostgreSQL; the Redis queue is ephemeral.
 
 ## Status
 
-AKS, Radius edge, and Argo CD 3.6.4 are installed. Application deployment and
-end-to-end acceptance checks are still in progress.
+AKS, Radius edge, and Argo CD 3.6.4 are installed. No Argo CD Applications are
+currently configured for this repository, and the application is not deployed.
 
 ## Deployment
 
@@ -32,19 +30,8 @@ Create `voting-deployment-inputs` in namespace `voting-azure` outside Git, with 
 `postgresPassword` key containing a strong PostgreSQL administrator password.
 Preserve this Secret on subsequent deployments; do not generate a new password
 on each sync. `app.bicepparam` references the key with `radius.secretKeyRef`.
-Argo CD renders only the reference; the Radius controller reads the Secret using
-the narrowly scoped `radius-deployer` service account.
-
-Apply the bootstrap after the input Secret is ready:
-
-```bash
-kubectl --context argocd-radius-demo apply -f bootstrap.yaml
-kubectl --context argocd-radius-demo -n argocd get applications
-```
-
-Progressive ApplicationSet syncs must be enabled in Argo CD. The
-`voting-azure-environment` Application must become Healthy before
-`voting-azure-application` syncs. Automatic pruning is not enabled.
+Argo CD renders only the reference; the Radius controller resolves the Secret
+at deployment time.
 
 The web Services are private. Once deployed, run these in separate terminals:
 
