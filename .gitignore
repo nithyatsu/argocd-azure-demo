@@ -1,0 +1,10 @@
+node_modules/
+__pycache__/
+.venv/
+bin/
+obj/
+*.local
+.env
+.env.*
+!.env.example
+*kubeconfig*
